@@ -11,6 +11,9 @@ laravel::db::migrations!(fn migrations = "database/migrations");
 
 pub fn configure() -> ApplicationBuilder {
     Application::configure()
+        // @toggle-begin s3
+        .with_config(crate::storage::configure)
+        // @toggle-end s3
         .with_migrations(migrations())
         .with_commands(|commands, _| {
             commands.add::<Serve>();

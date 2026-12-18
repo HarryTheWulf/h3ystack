@@ -8,7 +8,12 @@ resolver = "3"
 name = "app"
 
 [dependencies]
-laravel-rust = { version = "=0.4.0", features = ["database-postgres"] }
+laravel-rust = { version = "=0.4.0", features = [
+    "database-postgres",
+    # @toggle-begin s3
+    "s3",
+    # @toggle-end s3
+] }
 laravel-rust-typegen = "=0.2.0"
 schemars = "=1.2.1"
 serde = { version = "=1.0.228", features = ["derive"] }
