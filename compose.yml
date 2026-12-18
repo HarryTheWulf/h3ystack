@@ -10,7 +10,7 @@ services:
         volumes:
             - db-data:/var/lib/postgresql
         healthcheck:
-            test: ["CMD", "pg_isready", "-U", "h3ystack", "-d", "h3ystack"]
+            test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "h3ystack", "-d", "h3ystack"]
             interval: 2s
             timeout: 5s
             retries: 15
