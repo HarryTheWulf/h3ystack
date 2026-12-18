@@ -1,6 +1,8 @@
 mod app;
 mod console;
 mod http;
+mod mail;
+mod models;
 mod routes;
 pub mod testing;
 
