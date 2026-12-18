@@ -1,0 +1,65 @@
+name: Deploy
+
+on:
+    push:
+        branches: [main]
+
+permissions:
+    contents: read
+
+concurrency:
+    group: deploy-main
+    cancel-in-progress: false
+
+jobs:
+    check:
+        uses: ./.github/workflows/ci.yml
+
+    deploy:
+        needs: check
+        runs-on: ubuntu-latest
+        permissions:
+            contents: read
+            packages: write
+        steps:
+            - uses: actions/checkout@v7
+            - name: Set image tags
+              id: image
+              env:
+                  REPOSITORY: ${{ github.repository }}
+              run: |
+                  image="ghcr.io/${REPOSITORY,,}"
+                  printf 'sha=%s:%s\nmain=%s:main\n' "$image" "$GITHUB_SHA" "$image" >> "$GITHUB_OUTPUT"
+            - uses: docker/setup-buildx-action@v4
+            - uses: docker/login-action@v4
+              with:
+                  registry: ghcr.io
+                  username: ${{ github.actor }}
+                  password: ${{ secrets.GITHUB_TOKEN }}
+            - uses: docker/build-push-action@v7
+              with:
+                  context: .
+                  push: true
+                  tags: |
+                      ${{ steps.image.outputs.sha }}
+                      ${{ steps.image.outputs.main }}
+                  cache-from: type=gha
+                  cache-to: type=gha,mode=max
+            - name: Trigger the Dokploy deploy
+              env:
+                  WEBHOOK_URL: ${{ secrets.DOKPLOY_WEBHOOK_URL }}
+              run: |
+                  : "${WEBHOOK_URL:?Set DOKPLOY_WEBHOOK_URL}"
+                  body=$(jq -cn --arg ref "$GITHUB_REF" --arg sha "$GITHUB_SHA" \
+                    --arg message "$(git log -1 --format=%s)" \
+                    '{ref: $ref, head_commit: {id: $sha, message: $message}}')
+                  status=$(curl --silent --output /dev/null --write-out '%{http_code}' \
+                    --max-time 60 --header 'Content-Type: application/json' --header 'X-GitHub-Event: push' \
+                    --data "$body" "$WEBHOOK_URL") || {
+                    echo "::error::Could not reach Dokploy."
+                    exit 1
+                  }
+                  if [[ $status != 2* ]]; then
+                    echo "::error::Dokploy returned HTTP $status."
+                    exit 1
+                  fi
