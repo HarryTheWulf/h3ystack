@@ -1,0 +1,29 @@
+services:
+    db:
+        image: postgres:18
+        environment:
+            POSTGRES_USER: h3ystack
+            POSTGRES_PASSWORD: h3ystack
+            POSTGRES_DB: h3ystack
+        ports:
+            - "127.0.0.1:${DB_PORT:-55432}:5432"
+        volumes:
+            - db-data:/var/lib/postgresql
+        healthcheck:
+            test: ["CMD", "pg_isready", "-U", "h3ystack", "-d", "h3ystack"]
+            interval: 2s
+            timeout: 5s
+            retries: 15
+    mailpit:
+        image: axllent/mailpit:v1.34.0
+        ports:
+            - "127.0.0.1:${SMTP_PORT:-1025}:1025"
+            - "127.0.0.1:${MAILPIT_PORT:-8025}:8025"
+        healthcheck:
+            test: ["CMD", "/mailpit", "readyz"]
+            interval: 2s
+            timeout: 5s
+            retries: 15
+
+volumes:
+    db-data:

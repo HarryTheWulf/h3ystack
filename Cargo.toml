@@ -1,0 +1,18 @@
+[package]
+name = "h3ystack"
+version = "0.1.0"
+edition = "2024"
+resolver = "3"
+
+[lib]
+name = "app"
+
+[dependencies]
+laravel-rust = { version = "=0.4.0", features = ["database-postgres"] }
+laravel-rust-typegen = "=0.2.0"
+schemars = "=1.2.1"
+serde = { version = "=1.0.228", features = ["derive"] }
+tokio = { version = "=1.54.1", features = ["process"] }
+
+[dev-dependencies]
+tokio = { version = "=1.54.1", features = ["macros", "rt"] }
