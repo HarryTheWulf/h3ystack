@@ -5,6 +5,7 @@
 
 export type AccountProps = {
   email: string
+  passkeys: PasskeySummary[]
 }
 
 export type CheckYourEmailProps = Record<string, unknown>
@@ -14,6 +15,11 @@ export type DashboardProps = {
 }
 
 export type HomeProps = {
+  name: string
+}
+
+export type PasskeySummary = {
+  id: string
   name: string
 }
 
