@@ -3,11 +3,15 @@
  * Do not edit manually.
  */
 
-import type { HomeProps } from './types'
+import type { AccountProps, CheckYourEmailProps, DashboardProps, HomeProps, SignInProps } from './types'
 
 /** Every Inertia page component mapped to its props. */
 export type Pages = {
+  Account: AccountProps
+  CheckYourEmail: CheckYourEmailProps
+  Dashboard: DashboardProps
   Home: HomeProps
+  SignIn: SignInProps
 }
 
 export type PageName = keyof Pages
