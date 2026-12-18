@@ -32,3 +32,26 @@ Open the app at `APP_URL`. Use `http://localhost` for local development and HTTP
 
 The scaffold's `passkeys` toggle uses `toggle:passkeys:start` and `toggle:passkeys:end` around blocks, and `toggle:passkeys:file` in whole files. The provider's marked registration also owns the database migration. JSON does not permit comments, so `toggle:passkeys:json` in `package.json` lists the dependency keys to delete from their respective objects before deleting the marker itself. After stripping, regenerate the dependency lockfiles and page types from the remaining sources.
 <!-- toggle:passkeys:end -->
+
+<!-- toggle:ssr:start -->
+## Inertia SSR
+
+`just dev` also builds and runs the separate Node renderer on loopback port 13714. It rebuilds the bundle when frontend files change. The app falls back to rendering in the browser if the renderer is stopped. Set `INERTIA_SSR=true` in an existing `.env` to enable server rendering.
+
+To build and run the renderer without Vite's dev server:
+
+```sh
+pnpm exec vp build && pnpm exec vp build --ssr
+node bootstrap/ssr/app.js
+```
+
+To run the built frontend with both the app and renderer in Compose, stop `just dev`, build both bundles as above without starting Node on the host, then run:
+
+```sh
+docker compose -f compose.yml --profile ssr up -d --wait
+```
+
+The renderer shares the app container's network namespace and is not exposed on the host. The app is at [http://localhost:8000](http://localhost:8000). Use `docker compose -f compose.yml --profile ssr down` before switching back to `just dev`.
+
+The scaffold's `ssr` toggle is marked with `toggle:ssr:start` and `toggle:ssr:end` around blocks, and `toggle:ssr:file` in whole files. Remove the marked blocks and files to omit the renderer.
+<!-- toggle:ssr:end -->
