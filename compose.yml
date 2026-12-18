@@ -14,6 +14,56 @@ services:
             interval: 2s
             timeout: 5s
             retries: 15
+
+    # toggle:ssr:start
+    app:
+        profiles: [ssr]
+        image: rust:1.100-bookworm
+        working_dir: /app
+        command: ["sh", "-ec", "exec cargo +$${RUST_VERSION} run --locked -- serve"]
+        environment:
+            APP_URL: http://localhost:${APP_PORT:-8000}
+            SERVER_HOST: 0.0.0.0
+            SERVER_PORT: "8000"
+            DATABASE_URL: postgres://h3ystack:h3ystack@db:5432/h3ystack
+            MAIL_HOST: mailpit
+            INERTIA_SSR: "true"
+        ports:
+            - "127.0.0.1:${APP_PORT:-8000}:8000"
+        volumes:
+            - .:/app
+            - compose-target:/app/target
+            - compose-cargo:/usr/local/cargo/registry
+        depends_on:
+            db:
+                condition: service_healthy
+        healthcheck:
+            test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/health"]
+            interval: 2s
+            timeout: 5s
+            retries: 15
+            start_period: 10m
+    ssr:
+        profiles: [ssr]
+        image: node:26-bookworm-slim
+        working_dir: /app
+        command: ["node", "bootstrap/ssr/app.js"]
+        network_mode: "service:app"
+        volumes:
+            - ./bootstrap/ssr:/app/bootstrap/ssr:ro
+            - ./package.json:/app/package.json:ro
+        healthcheck:
+            test:
+                [
+                    "CMD",
+                    "node",
+                    "-e",
+                    "fetch('http://127.0.0.1:13714/health').then(r => { if (!r.ok) process.exit(1) })",
+                ]
+            interval: 2s
+            timeout: 5s
+            retries: 15
+    # toggle:ssr:end
     mailpit:
         image: axllent/mailpit:v1.34.0
         ports:
@@ -27,3 +77,7 @@ services:
 
 volumes:
     db-data:
+    # toggle:ssr:start
+    compose-target:
+    compose-cargo:
+    # toggle:ssr:end

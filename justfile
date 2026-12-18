@@ -21,14 +21,24 @@ down:
 # Apply migrations before running the queue worker, app and Vite together
 [group("Development")]
 dev: up
+    #!/bin/sh
+    set -eu
     just env cargo run -- migrate:isolated
-    just env pnpm run dev
+    set -- "just env pnpm run dev"
+    # toggle:ssr:start
+    pnpm exec vp build --ssr
+    set -- "$@" "node --watch bootstrap/ssr/app.js || true" "pnpm exec vp build --ssr --watch || true"
+    # toggle:ssr:end
+    exec pnpm exec concurrently --kill-others-on-fail --success command-0 "$@"
 
 # Remove local service containers and build artefacts, retaining Postgres data
 [group("Development")]
 cleanup: down
     cargo clean
     rm -rf public/build public/hot playwright-report test-results
+    # toggle:ssr:start
+    rm -rf bootstrap/ssr
+    # toggle:ssr:end
 
 # Format Rust, TypeScript and CSS
 [group("Checks")]
@@ -60,6 +70,9 @@ e2e *args: up
 build:
     cargo build --locked
     pnpm run build
+    # toggle:ssr:start
+    pnpm exec vp build --ssr
+    # toggle:ssr:end
 
 # Align DATABASE_URL with an explicit DB_PORT override without sourcing .env
 [private]
