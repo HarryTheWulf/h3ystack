@@ -89,3 +89,23 @@ curl --fail --request POST --header 'Sec-Fetch-Site: same-origin' http://localho
 
 To remove storage by hand, delete each file headed `toggle:s3:file` and each `toggle:s3:start` / `toggle:s3:end` block, including its markers. Remove the corresponding settings from your local `.env` and run `cargo check` to update `Cargo.lock`.
 <!-- toggle:s3:end -->
+
+## Deploy
+
+To try the deploy stack locally:
+
+```sh
+export APP_KEY="base64:$(openssl rand -base64 32)"
+docker build -t h3ystack:local .
+docker compose --env-file /dev/null -f compose.deploy.yml up -d
+```
+
+The home page is at [http://localhost:8000](http://localhost:8000) and Mailpit is at [http://localhost:8025](http://localhost:8025). Mail defaults to the log driver until SMTP is configured in the app. The app applies pending migrations on startup under a PostgreSQL advisory lock.
+
+In Dokploy, create a Git-sourced Compose service tracking `main` and `compose.deploy.yml`. Route the domain to `app` on port 8000 and set `APP_URL` to its HTTPS URL. Set a fresh `APP_KEY` and a strong `POSTGRES_PASSWORD` (use URL-safe characters, or set `DATABASE_URL` with the encoded password). Keep Mailpit private.
+
+Set `H3YSTACK_IMAGE=ghcr.io/<owner>/<repo>:main` (lower-case) and `H3YSTACK_PULL_POLICY=always`. Give Dokploy pull access if the image is private. Enable Auto Deploy in Dokploy, leave Watch Paths empty and put the service's deploy webhook URL in the GitHub Actions secret `DOKPLOY_WEBHOOK_URL`. Do not register the webhook directly in GitHub: the workflow runs CI, publishes the same image under the commit SHA and `main`, then sends the webhook.
+
+<!-- toggle:s3:start -->
+Set dedicated `S3_ACCESS_KEY_ID` and `S3_SECRET_ACCESS_KEY` values in Dokploy rather than using the local MinIO defaults. MinIO uses Docker Compose 2.30 or later to create the private bucket on startup.
+<!-- toggle:s3:end -->
