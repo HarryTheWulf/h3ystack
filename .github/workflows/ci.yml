@@ -1,0 +1,45 @@
+name: CI
+
+on:
+    pull_request:
+    workflow_call:
+
+permissions:
+    contents: read
+
+jobs:
+    check:
+        runs-on: ubuntu-latest
+        env:
+            APP_ENV: testing
+            APP_NAME: h3ystack
+            DATABASE_URL: postgres://h3ystack:h3ystack@127.0.0.1:55432/h3ystack
+            # @toggle-begin s3
+            S3_ENDPOINT: http://127.0.0.1:9000
+            S3_BUCKET: h3ystack
+            S3_ACCESS_KEY_ID: minioadmin
+            S3_SECRET_ACCESS_KEY: minioadmin
+            S3_REGION: us-east-1
+            S3_PATH_STYLE: "true"
+            # @toggle-end s3
+        steps:
+            - uses: actions/checkout@v7
+            - uses: dtolnay/rust-toolchain@stable
+              with:
+                  components: clippy, rustfmt
+            - uses: Swatinem/rust-cache@v2
+            - uses: pnpm/action-setup@v6
+            - uses: actions/setup-node@v7
+              with:
+                  node-version-file: .node-version
+                  cache: pnpm
+            - run: pnpm install --frozen-lockfile
+            - run: cargo fmt --check
+            - run: cargo clippy --all-targets --locked -- -D warnings
+            - run: pnpm run lint
+            - run: pnpm run typecheck
+            - run: docker compose -f compose.yml up -d --wait
+            - run: cargo test --locked
+            - run: pnpm run test
+            - run: pnpm exec playwright install --with-deps chromium
+            - run: pnpm exec playwright test
