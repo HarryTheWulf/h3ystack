@@ -1,0 +1,11 @@
+*
+!Cargo.toml
+!Cargo.lock
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!tsconfig.json
+!vite.config.ts
+!database/
+!resources/
+!src/
