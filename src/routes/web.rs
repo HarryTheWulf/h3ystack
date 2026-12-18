@@ -8,9 +8,15 @@ use crate::{http::handlers::passkeys, models::User};
 use laravel::http::middleware::Throttle;
 use laravel_passkey::http;
 // toggle:passkeys:end
+// toggle:s3:start
+use crate::http::handlers::storage;
+// toggle:s3:end
 
 pub fn routes(route: &mut Router) {
     route.get("/", home::show);
+    // toggle:s3:start
+    route.post("/examples/storage", storage::round_trip);
+    // toggle:s3:end
     route.middleware(RedirectIfAuthenticated).group(|route| {
         route
             .get("/sign-in", accounts::sign_in)

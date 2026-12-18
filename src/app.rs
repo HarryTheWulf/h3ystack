@@ -22,6 +22,9 @@ pub fn configure() -> ApplicationBuilder {
         .with_config(crate::sentry::configure)
         .with_errors(crate::sentry::register_reporter)
         // toggle:sentry:end
+        // toggle:s3:start
+        .with_config(crate::storage::configure)
+        // toggle:s3:end
         .with_migrations(migrations())
         // toggle:passkeys:start
         .with_providers(|providers| {
