@@ -61,24 +61,13 @@ build:
     cargo build --locked
     pnpm run build
 
-# Run a command with .env loaded and DATABASE_URL aligned with DB_PORT when overridden
+# Align DATABASE_URL with an explicit DB_PORT override without sourcing .env
 [private]
 [positional-arguments]
 env *command:
     #!/usr/bin/env bash
     set -euo pipefail
-    explicit_db_url="${DATABASE_URL:-}"
-    explicit_db_port="${DB_PORT:-}"
-    if [[ -f .env ]]; then
-        set -a
-        source .env
-        set +a
-    fi
-    if [[ -n "$explicit_db_url" ]]; then
-        export DATABASE_URL="$explicit_db_url"
-    elif [[ -n "$explicit_db_port" ]]; then
-        export DATABASE_URL="postgres://h3ystack:h3ystack@127.0.0.1:${explicit_db_port}/h3ystack"
-    else
-        export DATABASE_URL="${DATABASE_URL:-postgres://h3ystack:h3ystack@127.0.0.1:55432/h3ystack}"
+    if [[ -z "${DATABASE_URL:-}" && -n "${DB_PORT:-}" ]]; then
+        export DATABASE_URL="postgres://h3ystack:h3ystack@127.0.0.1:${DB_PORT}/h3ystack"
     fi
     exec "$@"
