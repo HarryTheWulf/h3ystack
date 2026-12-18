@@ -74,6 +74,33 @@ services:
             interval: 2s
             timeout: 5s
             retries: 15
+    # toggle:s3:start
+    minio:
+        image: pgsty/minio:RELEASE.2026-08-04T00-00-00Z
+        command: server /data
+        environment:
+            MINIO_ROOT_USER: ${S3_ACCESS_KEY_ID:-minioadmin}
+            MINIO_ROOT_PASSWORD: ${S3_SECRET_ACCESS_KEY:-minioadmin}
+            MINIO_REGION_NAME: ${S3_REGION:-us-east-1}
+            S3_BUCKET: ${S3_BUCKET:-h3ystack}
+        ports:
+            - "127.0.0.1:${MINIO_PORT:-9000}:9000"
+        volumes:
+            - minio-data:/data
+        post_start:
+            - command:
+                  - /bin/sh
+                  - -ec
+                  - |
+                      curl --fail --silent --show-error --retry 15 --retry-delay 1 --retry-connrefused http://127.0.0.1:9000/minio/health/ready
+                      mc alias set local http://127.0.0.1:9000 "$$MINIO_ROOT_USER" "$$MINIO_ROOT_PASSWORD"
+                      mc mb --ignore-existing "local/$$S3_BUCKET"
+        healthcheck:
+            test: ["CMD-SHELL", 'mc stat "local/$$S3_BUCKET"']
+            interval: 2s
+            timeout: 5s
+            retries: 15
+    # toggle:s3:end
 
 volumes:
     db-data:
@@ -81,3 +108,6 @@ volumes:
     compose-target:
     compose-cargo:
     # toggle:ssr:end
+    # toggle:s3:start
+    minio-data:
+    # toggle:s3:end
