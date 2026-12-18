@@ -155,6 +155,7 @@ pub async fn dashboard(Authenticated(user): Authenticated<User>) -> Page {
         <DashboardProps as typegen::Page>::COMPONENT,
         DashboardProps { email: user.email },
     )
+    .encrypt_history(true)
 }
 
 pub async fn account(Authenticated(user): Authenticated<User>) -> Page {
@@ -162,6 +163,7 @@ pub async fn account(Authenticated(user): Authenticated<User>) -> Page {
         <AccountProps as typegen::Page>::COMPONENT,
         AccountProps { email: user.email },
     )
+    .encrypt_history(true)
 }
 
 pub async fn sign_out(auth: Auth<User>, inertia: Inertia) -> laravel::Result<Redirect> {

@@ -39,13 +39,14 @@ async fn first_use_of_a_mailed_link_creates_an_account_and_signs_in(app: Applica
     let sign_in = app.get(link).await;
     sign_in.assert_redirect_to("/dashboard");
     app.assert_database_count("users", 1).await;
-    app.get("/account")
+    let page = app
+        .get("/account")
         .with_cookies_from(&sign_in)
         .await
         .assert_ok()
-        .assert_inertia()
-        .component("Account")
-        .equals("email", email);
+        .assert_inertia();
+    page.component("Account").equals("email", email);
+    assert!(page.page().encrypt_history);
 }
 
 #[laravel::test]
@@ -64,13 +65,14 @@ async fn an_existing_account_can_sign_in_with_a_new_email_link(app: Application)
     assert_eq!(messages[1].subject(), "Sign in to h3ystack");
     let signed_in = app.get(link_in_email(messages[1].text().unwrap())).await;
     signed_in.assert_redirect_to("/dashboard");
-    app.get("/dashboard")
+    let page = app
+        .get("/dashboard")
         .with_cookies_from(&signed_in)
         .await
         .assert_ok()
-        .assert_inertia()
-        .component("Dashboard")
-        .equals("email", email);
+        .assert_inertia();
+    page.component("Dashboard").equals("email", email);
+    assert!(page.page().encrypt_history);
     app.assert_database_count("users", 1).await;
 }
 
