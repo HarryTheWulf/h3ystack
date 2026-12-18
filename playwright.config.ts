@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { defineConfig, devices } from '@playwright/test';
 
 const port = 18000;
-const baseURL = `http://127.0.0.1:${port}`;
+const baseURL = `http://localhost:${port}`;
 const databasePort = process.env.DB_PORT ?? '55432';
 
 export default defineConfig({

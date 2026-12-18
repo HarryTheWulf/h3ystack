@@ -18,3 +18,7 @@ pub struct User {
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 }
+// toggle:passkeys:start
+
+impl laravel_passkey::PasskeyAuthenticatable for User {}
+// toggle:passkeys:end

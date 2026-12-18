@@ -2,8 +2,12 @@ import { Form } from '@inertiajs/react';
 import { AccountLayout } from '@/components/account-layout';
 import { Button } from '@/components/ui/button';
 import type { AccountProps } from '@/generated/types';
+// toggle:passkeys:start
+import { AccountPasskeys } from '@/components/account-passkeys';
+// toggle:passkeys:end
 
-export default function Account({ email }: AccountProps) {
+export default function Account(props: AccountProps) {
+    const { email } = props;
     return (
         <AccountLayout signedIn>
             <h1 className="text-4xl font-bold tracking-tight">Account</h1>
@@ -11,6 +15,9 @@ export default function Account({ email }: AccountProps) {
                 <dt className="text-sm font-medium text-muted-foreground">Email address</dt>
                 <dd className="mt-1 break-words">{email}</dd>
             </dl>
+            {/* toggle:passkeys:start */}
+            <AccountPasskeys passkeys={props.passkeys} />
+            {/* toggle:passkeys:end */}
             <section
                 aria-labelledby="sessions"
                 className="mt-8 max-w-lg space-y-4 rounded-lg border border-border bg-card p-5 text-card-foreground"
