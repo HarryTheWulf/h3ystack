@@ -4,6 +4,9 @@ use laravel::foundation::ApplicationBuilder;
 use laravel::head::Head;
 use laravel::inertia;
 use laravel::model;
+// toggle:passkeys:start
+use laravel_passkey::{PasskeysConfig, PasskeysServiceProvider};
+// toggle:passkeys:end
 
 use crate::console::Serve;
 use crate::http::middleware::{HandleInertiaRequests, check_session_version};
@@ -16,10 +19,18 @@ laravel::db::migrations!(fn migrations = "database/migrations");
 pub fn configure() -> ApplicationBuilder {
     Application::configure()
         .with_migrations(migrations())
+        // toggle:passkeys:start
+        .with_providers(|providers| {
+            providers.add(PasskeysServiceProvider::<User>::new().ignore_routes());
+        })
+        // toggle:passkeys:end
         .with_auth(|auth, _| {
             auth.session::<model::Users<User>>();
         })
         .with_config(|config, env| {
+            // toggle:passkeys:start
+            config.section_mut::<PasskeysConfig>().redirect = "/dashboard".into();
+            // toggle:passkeys:end
             config.set(SmtpConfig {
                 host: env.get("MAIL_HOST").unwrap_or_else(|| "127.0.0.1".into()),
                 port: env.get("MAIL_PORT").unwrap_or(1025),

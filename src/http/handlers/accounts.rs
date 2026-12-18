@@ -13,6 +13,10 @@ use sha2::{Digest, Sha256};
 
 use crate::http::middleware::SESSION_VERSION;
 use crate::models::User;
+// toggle:passkeys:start
+use super::passkeys::PasskeySummary;
+use laravel_passkey::PasskeyAuthenticatable;
+// toggle:passkeys:end
 
 const LINK_LIFETIME_SECONDS: i64 = 5 * 60;
 const TOKEN_LENGTH: usize = 40;
@@ -37,6 +41,9 @@ pub struct DashboardProps {
 #[page("Account")]
 pub struct AccountProps {
     email: String,
+    // toggle:passkeys:start
+    passkeys: Vec<PasskeySummary>,
+    // toggle:passkeys:end
 }
 
 #[laravel::query]
@@ -158,12 +165,22 @@ pub async fn dashboard(Authenticated(user): Authenticated<User>) -> Page {
     .encrypt_history(true)
 }
 
-pub async fn account(Authenticated(user): Authenticated<User>) -> Page {
-    inertia::render(
+pub async fn account(Authenticated(account_user): Authenticated<User>) -> laravel::Result<Page> {
+    Ok(inertia::render(
         <AccountProps as typegen::Page>::COMPONENT,
-        AccountProps { email: user.email },
+        AccountProps {
+            // toggle:passkeys:start
+            passkeys: account_user
+                .passkeys()
+                .await?
+                .into_iter()
+                .map(PasskeySummary::from)
+                .collect(),
+            // toggle:passkeys:end
+            email: account_user.email,
+        },
     )
-    .encrypt_history(true)
+    .encrypt_history(true))
 }
 
 pub async fn sign_out(auth: Auth<User>, inertia: Inertia) -> laravel::Result<Redirect> {

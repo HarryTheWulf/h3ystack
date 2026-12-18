@@ -2,8 +2,16 @@ import { Form } from '@inertiajs/react';
 import { AccountLayout } from '@/components/account-layout';
 import { Button } from '@/components/ui/button';
 import type { SignInProps } from '@/generated/types';
+// toggle:passkeys:start
+import { PasskeySignIn } from '@/components/passkey-sign-in';
+// toggle:passkeys:end
 
 export default function SignIn({ expired }: SignInProps) {
+    const emailInputProps = { autoComplete: 'email' };
+    // toggle:passkeys:start
+    emailInputProps.autoComplete = 'email webauthn';
+    // toggle:passkeys:end
+
     return (
         <AccountLayout>
             <section aria-labelledby="sign-in" className="max-w-md">
@@ -30,7 +38,7 @@ export default function SignIn({ expired }: SignInProps) {
                                     id="email"
                                     name="email"
                                     type="email"
-                                    autoComplete="email"
+                                    {...emailInputProps}
                                     maxLength={254}
                                     required
                                     aria-invalid={Boolean(errors.email)}
@@ -49,6 +57,9 @@ export default function SignIn({ expired }: SignInProps) {
                         </>
                     )}
                 </Form>
+                {/* toggle:passkeys:start */}
+                <PasskeySignIn />
+                {/* toggle:passkeys:end */}
             </section>
         </AccountLayout>
     );

@@ -22,3 +22,13 @@ Set `APP_URL` to the public URL used in emailed links. For a real SMTP server, c
 `laravel key:generate` and `laravel typegen:generate` are equivalent to the corresponding `cargo run --` commands if you have the Laravel Rust CLI. Run `cargo run -- typegen:generate` after changing a page's Rust props. Commit the generated TypeScript in `resources/js/generated`; typecheck verifies it before running TypeScript.
 
 Use `just --list` to find the lint, test, browser test and build commands.
+
+<!-- toggle:passkeys:start -->
+## Passkeys
+
+Sign in with an email link first. Under **Account**, add a passkey and optionally name it so you can tell it apart from others. The same page lists your passkeys and lets you remove them. Next time, use **Sign in with a passkey** or select a saved passkey from the sign-in email field in browsers that support autofill.
+
+Open the app at `APP_URL`. Use `http://localhost` for local development and HTTPS elsewhere. Passkeys are tied to the site's domain. To keep them working through an application key rotation, configure `PASSKEYS_USER_HANDLE_SECRET` with the previous handle secret (the original `APP_KEY` if no dedicated secret was set).
+
+The scaffold's `passkeys` toggle uses `toggle:passkeys:start` and `toggle:passkeys:end` around blocks, and `toggle:passkeys:file` in whole files. The provider's marked registration also owns the database migration. JSON does not permit comments, so `toggle:passkeys:json` in `package.json` lists the dependency keys to delete from their respective objects before deleting the marker itself. After stripping, regenerate the dependency lockfiles and page types from the remaining sources.
+<!-- toggle:passkeys:end -->
