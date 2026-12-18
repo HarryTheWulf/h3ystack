@@ -1,0 +1,29 @@
+import { randomBytes } from 'node:crypto';
+import { defineConfig, devices } from '@playwright/test';
+
+const port = 18000;
+const baseURL = `http://127.0.0.1:${port}`;
+const databasePort = process.env.DB_PORT ?? '55432';
+
+export default defineConfig({
+    testDir: './e2e',
+    forbidOnly: !!process.env.CI,
+    use: { ...devices['Desktop Chrome'], baseURL, trace: 'retain-on-failure' },
+    webServer: {
+        command: 'pnpm run build && cargo run --locked -- serve',
+        url: `${baseURL}/health`,
+        timeout: 300_000,
+        env: {
+            APP_ENV: 'e2e',
+            APP_DEBUG: 'false',
+            APP_NAME: 'h3ystack',
+            APP_KEY: `base64:${randomBytes(32).toString('base64')}`,
+            APP_URL: baseURL,
+            SERVER_HOST: '127.0.0.1',
+            SERVER_PORT: String(port),
+            DATABASE_URL: process.env.DATABASE_URL ?? `postgres://h3ystack:h3ystack@127.0.0.1:${databasePort}/h3ystack`,
+            DB_CONNECTION: 'postgres',
+            INERTIA_SSR: 'false',
+        },
+    },
+});
