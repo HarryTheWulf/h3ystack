@@ -55,3 +55,9 @@ The renderer shares the app container's network namespace and is not exposed on 
 
 The scaffold's `ssr` toggle is marked with `toggle:ssr:start` and `toggle:ssr:end` around blocks, and `toggle:ssr:file` in whole files. Remove the marked blocks and files to omit the renderer.
 <!-- toggle:ssr:end -->
+
+<!-- toggle:umami:start -->
+## Umami analytics
+
+Set `UMAMI_URL` to your Umami tracking script URL and `UMAMI_WEBSITE_ID` to your website ID. If either is unset or empty, the page does not load the tracking script.
+<!-- toggle:umami:end -->
