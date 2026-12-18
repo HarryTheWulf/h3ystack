@@ -18,6 +18,10 @@ laravel::db::migrations!(fn migrations = "database/migrations");
 
 pub fn configure() -> ApplicationBuilder {
     Application::configure()
+        // toggle:sentry:start
+        .with_config(crate::sentry::configure)
+        .with_errors(crate::sentry::register_reporter)
+        // toggle:sentry:end
         .with_migrations(migrations())
         // toggle:passkeys:start
         .with_providers(|providers| {

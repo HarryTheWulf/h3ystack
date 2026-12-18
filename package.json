@@ -19,6 +19,7 @@
         "@inertiajs/core": "3.8.0",
         "@inertiajs/react": "3.8.0",
         "@laravel/passkeys": "0.4.1",
+        "@sentry/react": "11.28.0",
         "class-variance-authority": "0.7.1",
         "cn": "0.5.2",
         "lucide-react": "1.79.0",
@@ -27,9 +28,10 @@
         "tailwindcss": "4.3.3"
     },
     "toggle:passkeys:json": {
-        "dependencies": [
-            "@laravel/passkeys"
-        ]
+        "dependencies": ["@laravel/passkeys"]
+    },
+    "toggle:sentry:json": {
+        "dependencies": ["@sentry/react"]
     },
     "devDependencies": {
         "@axe-core/playwright": "4.14.0",
