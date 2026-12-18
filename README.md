@@ -13,7 +13,11 @@ cargo run -- key:generate
 just dev
 ```
 
-Open [http://localhost:8000](http://localhost:8000). `just dev` starts PostgreSQL and Mailpit, applies the database migrations, then runs the app, queue worker and Vite. The Mailpit inbox is at [http://localhost:8025](http://localhost:8025); this starter does not send SMTP mail yet.
+Open [http://localhost:8000](http://localhost:8000). `just dev` starts PostgreSQL and Mailpit, applies the database migrations, then runs the app, queue worker and Vite.
+
+Select **Sign in** and enter an email address. Open the magic link from the [Mailpit inbox](http://localhost:8025) within five minutes. The link works once, creates an account if needed and signs you in. The **Account** page lets you sign out of this browser or all browsers.
+
+Set `APP_URL` to the public URL used in emailed links. For a real SMTP server, configure `MAIL_HOST`, `MAIL_PORT`, `MAIL_FROM_ADDRESS` and `MAIL_ENCRYPTION` (`starttls` or `tls`). Set both `MAIL_USERNAME` and `MAIL_PASSWORD` if authentication is required.
 
 `laravel key:generate` and `laravel typegen:generate` are equivalent to the corresponding `cargo run --` commands if you have the Laravel Rust CLI. Run `cargo run -- typegen:generate` after changing a page's Rust props. Commit the generated TypeScript in `resources/js/generated`; typecheck verifies it before running TypeScript.
 

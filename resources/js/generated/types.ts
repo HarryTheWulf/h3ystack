@@ -3,6 +3,20 @@
  * Do not edit manually.
  */
 
+export type AccountProps = {
+  email: string
+}
+
+export type CheckYourEmailProps = Record<string, unknown>
+
+export type DashboardProps = {
+  email: string
+}
+
 export type HomeProps = {
   name: string
+}
+
+export type SignInProps = {
+  expired: boolean
 }

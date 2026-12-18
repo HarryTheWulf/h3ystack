@@ -27,6 +27,9 @@ export default function Home({ name }: HomeProps) {
                         <Layers3 className="size-5" aria-hidden="true" />
                     </span>
                     <span className="text-sm font-semibold">{name}</span>
+                    <a href="/sign-in" className="ml-auto text-sm font-medium underline underline-offset-4">
+                        Sign in
+                    </a>
                 </div>
             </header>
             <main id="main" tabIndex={-1} className="mx-auto max-w-5xl px-6 py-12 sm:py-20">
