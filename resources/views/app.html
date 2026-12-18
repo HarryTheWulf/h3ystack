@@ -6,6 +6,11 @@
         {{ inertia_head }}
         {{ vite_react_refresh() }}
         {{ vite("resources/js/app.tsx") }}
+        {# toggle:umami:start #}
+        {% if umami_url and umami_website_id %}
+        <script defer src="{{ umami_url }}" data-website-id="{{ umami_website_id }}"></script>
+        {% endif %}
+        {# toggle:umami:end #}
     </head>
     <body>
         {{ inertia }}
