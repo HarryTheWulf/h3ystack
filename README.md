@@ -61,3 +61,13 @@ The scaffold's `ssr` toggle is marked with `toggle:ssr:start` and `toggle:ssr:en
 
 Set `UMAMI_URL` to your Umami tracking script URL and `UMAMI_WEBSITE_ID` to your website ID. If either is unset or empty, the page does not load the tracking script.
 <!-- toggle:umami:end -->
+
+<!-- toggle:sentry:start -->
+
+## Optional error tracking
+
+Set `SENTRY_DSN` in `.env` to your project's public DSN from Sentry or a compatible service such as self-hosted GlitchTip. The same public DSN configures the Rust server and is included in the browser's Inertia page props. Leave it blank or unset to disable reporting on both sides.
+
+To remove the `sentry` toggle by hand, delete marked files and blocks, and remove `dependencies["@sentry/react"]` from `package.json`, which does not support comments. Regenerate `Cargo.lock` and `pnpm-lock.yaml` to remove the SDKs and any dependencies only they need.
+
+<!-- toggle:sentry:end -->
