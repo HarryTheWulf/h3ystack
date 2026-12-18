@@ -11,7 +11,9 @@ dist/
 *.log
 /public/build/
 /public/hot
+# toggle:ssr:start
 /bootstrap/ssr/
+# toggle:ssr:end
 /storage/
 target/
 
