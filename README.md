@@ -1,10 +1,10 @@
 # h3ystack
 
-A Laravel Rust starter template with PostgreSQL, Inertia, React and Tailwind.
+A Laravel Rust starter with PostgreSQL, Inertia, React and Tailwind CSS.
 
 ## Run locally
 
-Install Rust, Node.js (see `.node-version`), pnpm, just and Docker Compose, then run:
+Install Rust via rustup, Node.js as specified in `.node-version`, the pnpm version pinned in `package.json`, just and Docker with the Compose plugin. From the repository root:
 
 ```sh
 just install
@@ -13,99 +13,73 @@ cargo run -- key:generate
 just dev
 ```
 
-Open [http://localhost:8000](http://localhost:8000). `just dev` starts PostgreSQL and Mailpit, applies the database migrations, then runs the app, queue worker and Vite.
+Use `laravel key:generate` in place of `cargo run -- key:generate` if you have installed the [Laravel CLI for Rust](https://laravel.com/rust/docs/installation#installing-the-laravel-cli). Copy `.env.example` only on first setup; keep `.env` and its application key out of Git.
 
-Select **Sign in** and enter an email address. Open the magic link from the [Mailpit inbox](http://localhost:8025) within five minutes. The link works once, creates an account if needed and signs you in. The **Account** page lets you sign out of this browser or all browsers.
+Open [the app](http://localhost:8000) and [Mailpit](http://localhost:8025). `just dev` starts the local Compose services, applies migrations and runs the app, queue worker and Vite. PostgreSQL uses local port 55432 by default. To start just the Compose services, use `just up`.
 
-Set `APP_URL` to the public URL used in emailed links. For a real SMTP server, configure `MAIL_HOST`, `MAIL_PORT`, `MAIL_FROM_ADDRESS` and `MAIL_ENCRYPTION` (`starttls` or `tls`). Set both `MAIL_USERNAME` and `MAIL_PASSWORD` if authentication is required.
+With the account integration present, choose **Sign in** and open the link delivered to Mailpit. The link works once within five minutes and creates an account if needed. In **Account**, **Sign out everywhere** invalidates other sessions as well as the current one. Set `APP_URL` to the browser-facing URL so emailed links point to the right host.
 
-`laravel key:generate` and `laravel typegen:generate` are equivalent to the corresponding `cargo run --` commands if you have the Laravel Rust CLI. Run `cargo run -- typegen:generate` after changing a page's Rust props. Commit the generated TypeScript in `resources/js/generated`; typecheck verifies it before running TypeScript.
+## Commands
 
-Use `just --list` to find the lint, test, browser test and build commands.
+| Command | Purpose |
+| --- | --- |
+| `just` or `just --list` | List public recipes (the private default recipe delegates to the list). |
+| `just install` | Install pinned JavaScript dependencies and Playwright Chromium. |
+| `just up` | Start Compose services and wait until healthy. |
+| `just down` | Stop local services, retaining volumes. |
+| `just dev` | Start services, migrate the database and run the development processes. |
+| `just cleanup` | Stop services and delete build and test artefacts without deleting PostgreSQL data. |
+| `just format` | Format Rust and frontend files. |
+| `just lint` | Check Rust formatting and Clippy, then Biome and TypeScript, including generated props. |
+| `just test` | Run Rust tests and Vitest. |
+| `just e2e` | Run the Playwright browser suite with axe checks. |
+| `just build` | Build Rust and browser assets. |
+
+The private `env` helper is called by recipes, not directly. It aligns the database URL with a shell-exported `DB_PORT` unless an explicit `DATABASE_URL` is already exported.
+
+After changing Rust page props, run `cargo run -- typegen:generate` and commit the results in `resources/js/generated/`. Typecheck verifies those files before running TypeScript.
+
+## Deploy to Dokploy
+
+These steps use the deployment files and workflows from the Docker and Dokploy integration.
+
+1. Create a Git-sourced Compose service tracking `main` with `compose.deploy.yml`. Route your HTTPS domain to `app` on port 8000 and set `APP_URL` to that public URL.
+2. Set a fresh `APP_KEY` and a strong, URL-safe `POSTGRES_PASSWORD`. For a password requiring URL encoding, supply `DATABASE_URL` with the encoded password. The app applies pending migrations on startup under a PostgreSQL advisory lock.
+3. Set `H3YSTACK_IMAGE` to `ghcr.io/<owner>/<repo>:main` in lower case and `H3YSTACK_PULL_POLICY` to `always`. Grant Dokploy pull access for a private image. The Compose service pulls the image; it does not build one.
+4. Enable Auto Deploy, leave Watch Paths empty and store the service's deploy webhook URL as the GitHub Actions secret `DOKPLOY_WEBHOOK_URL`. Do not register the webhook directly in GitHub. The workflow runs checks and publishes the same image with the commit SHA and `main` tags. It calls Dokploy only if that commit is still the tip of `main`.
+
+Keep Mailpit private. Its deployed UI binds to loopback on `DEPLOY_MAILPIT_PORT` (default 58025), separate from the local development inbox. The deploy Compose file defaults to log mail and points SMTP at Mailpit. With the account integration, magic links use the SMTP transport explicitly. To deliver them to real inboxes, pass your `MAIL_HOST`, `MAIL_PORT`, `MAIL_FROM_ADDRESS` and `MAIL_ENCRYPTION` settings through to the app container. The transport accepts `tls` or `starttls`; pass both `MAIL_USERNAME` and `MAIL_PASSWORD` when authenticating.
 
 <!-- toggle:passkeys:start -->
 ## Passkeys
 
-Sign in with an email link first. Under **Account**, add a passkey and optionally name it so you can tell it apart from others. The same page lists your passkeys and lets you remove them. Next time, use **Sign in with a passkey** or select a saved passkey from the sign-in email field in browsers that support autofill.
-
-Open the app at `APP_URL`. Use `http://localhost` for local development and HTTPS elsewhere. Passkeys are tied to the site's domain. To keep them working through an application key rotation, configure `PASSKEYS_USER_HANDLE_SECRET` with the previous handle secret (the original `APP_KEY` if no dedicated secret was set).
-
-The scaffold's `passkeys` toggle uses `toggle:passkeys:start` and `toggle:passkeys:end` around blocks, and `toggle:passkeys:file` in whole files. The provider's marked registration also owns the database migration. JSON does not permit comments, so `toggle:passkeys:json` in `package.json` lists the dependency keys to delete from their respective objects before deleting the marker itself. After stripping, regenerate the dependency lockfiles and page types from the remaining sources.
+Sign in by email first, then add or remove credentials under **Account**. On later visits choose **Sign in with a passkey** or use a browser that offers passkey autofill. Use the host in `APP_URL`: HTTP on localhost, HTTPS elsewhere. Before rotating `APP_KEY`, preserve the previous handle secret in `PASSKEYS_USER_HANDLE_SECRET` (the original application key if no dedicated secret was set).
 <!-- toggle:passkeys:end -->
 
 <!-- toggle:ssr:start -->
 ## Inertia SSR
 
-`just dev` also builds and runs the separate Node renderer on loopback port 13714. It rebuilds the bundle when frontend files change. The app falls back to rendering in the browser if the renderer is stopped. Set `INERTIA_SSR=true` in an existing `.env` to enable server rendering.
+Set `INERTIA_SSR=true` in an existing `.env` to enable server rendering. `just dev` builds and watches the renderer, and `just build` also builds its bundle. The browser renders the app if the renderer is unavailable.
 
-To build and run the renderer without Vite's dev server:
-
-```sh
-pnpm exec vp build && pnpm exec vp build --ssr
-node bootstrap/ssr/app.js
-```
-
-To run the built frontend with both the app and renderer in Compose, stop `just dev`, build both bundles as above without starting Node on the host, then run:
-
-```sh
-docker compose -f compose.yml --profile ssr up -d --wait
-```
-
-The renderer shares the app container's network namespace and is not exposed on the host. The app is at [http://localhost:8000](http://localhost:8000). Use `docker compose -f compose.yml --profile ssr down` before switching back to `just dev`.
-
-The scaffold's `ssr` toggle is marked with `toggle:ssr:start` and `toggle:ssr:end` around blocks, and `toggle:ssr:file` in whole files. Remove the marked blocks and files to omit the renderer.
+The local Compose `ssr` profile runs the built renderer and app together; stop `just dev` and build the assets before using that profile. In the deployment stack the Node renderer shares the app's network namespace, so the app can reach it on loopback port 13714 without publishing the port.
 <!-- toggle:ssr:end -->
-
-<!-- toggle:umami:start -->
-## Umami analytics
-
-Set `UMAMI_URL` to your Umami tracking script URL and `UMAMI_WEBSITE_ID` to your website ID. If either is unset or empty, the page does not load the tracking script.
-<!-- toggle:umami:end -->
-
-<!-- toggle:sentry:start -->
-
-## Optional error tracking
-
-Set `SENTRY_DSN` in `.env` to your project's public DSN from Sentry or a compatible service such as self-hosted GlitchTip. The same public DSN configures the Rust server and is included in the browser's Inertia page props. Leave it blank or unset to disable reporting on both sides.
-
-To remove the `sentry` toggle by hand, delete marked files and blocks, and remove `dependencies["@sentry/react"]` from `package.json`, which does not support comments. Regenerate `Cargo.lock` and `pnpm-lock.yaml` to remove the SDKs and any dependencies only they need.
-
-<!-- toggle:sentry:end -->
 
 <!-- toggle:s3:start -->
 ## S3 storage
 
-With Docker Compose 2.30 or newer, `docker compose -f compose.yml up -d --wait` also starts MinIO and creates the private `S3_BUCKET`. The local service uses Silo, a maintained MinIO build, because upstream no longer publishes Community Edition images.
+Use Docker Compose 2.30 or newer. Compose starts MinIO and creates the private bucket. Copy the settings from `.env.example`; match `MINIO_PORT` to the port in `S3_ENDPOINT` for local use. The example route, `POST /examples/storage`, writes, reads and deletes a sample object in the local environment.
 
-Copy the storage settings from `.env.example` to `.env`. If you change `MINIO_PORT`, match the port in `S3_ENDPOINT`. For another S3 provider, set the bucket, access key, secret and region for that provider. Leave `S3_ENDPOINT` unset for AWS S3 and use `S3_PATH_STYLE=true` only if your provider requires path-style requests. The bundled credentials are for local development only.
-
-With the app running in `APP_ENV=local`, send `POST /examples/storage` to write and read back a sample text file, then delete it. For a local command-line request:
-
-```sh
-curl --fail --request POST --header 'Sec-Fetch-Site: same-origin' http://localhost:8000/examples/storage
-```
-
-`cargo test --test storage` exercises the same route against the real bucket, without faking storage.
-
-To remove storage by hand, delete each file headed `toggle:s3:file` and each `toggle:s3:start` / `toggle:s3:end` block, including its markers. Remove the corresponding settings from your local `.env` and run `cargo check` to update `Cargo.lock`.
+Set `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` and `S3_REGION` for your provider. The app uses the AWS S3 endpoint if `S3_ENDPOINT` is unset; the deploy Compose file supplies a MinIO endpoint by default. Enable `S3_PATH_STYLE` only when required. Supply dedicated credentials in Dokploy rather than reusing local defaults.
 <!-- toggle:s3:end -->
 
-## Deploy
+<!-- toggle:sentry:start -->
+## Error tracking
 
-To try the deploy stack locally:
+Set `SENTRY_DSN` to the public project DSN from Sentry or a compatible service such as GlitchTip. The app uses it for Rust reporting and shares it with the browser via Inertia. Leave it blank to disable both clients. If you use the deploy Compose file, pass the variable through to the app container.
+<!-- toggle:sentry:end -->
 
-```sh
-export APP_KEY="base64:$(openssl rand -base64 32)"
-docker build -t h3ystack:local .
-docker compose --env-file /dev/null -f compose.deploy.yml up -d
-```
+<!-- toggle:umami:start -->
+## Umami analytics
 
-The home page is at [http://localhost:8000](http://localhost:8000) and Mailpit is at [http://localhost:58025](http://localhost:58025) (`DEPLOY_MAILPIT_PORT` moves it), so the stack can run beside the development services. Mail defaults to the log driver until SMTP is configured in the app. The app applies pending migrations on startup under a PostgreSQL advisory lock.
-
-In Dokploy, create a Git-sourced Compose service tracking `main` and `compose.deploy.yml`. Route the domain to `app` on port 8000 and set `APP_URL` to its HTTPS URL. Set a fresh `APP_KEY` and a strong `POSTGRES_PASSWORD` (use URL-safe characters, or set `DATABASE_URL` with the encoded password). Keep Mailpit private.
-
-Set `H3YSTACK_IMAGE=ghcr.io/<owner>/<repo>:main` (lower-case) and `H3YSTACK_PULL_POLICY=always`. Give Dokploy pull access if the image is private. Enable Auto Deploy in Dokploy, leave Watch Paths empty and put the service's deploy webhook URL in the GitHub Actions secret `DOKPLOY_WEBHOOK_URL`. Do not register the webhook directly in GitHub: the workflow runs CI, publishes the same image under the commit SHA and `main`, then sends the webhook.
-
-<!-- toggle:s3:start -->
-Set dedicated `S3_ACCESS_KEY_ID` and `S3_SECRET_ACCESS_KEY` values in Dokploy rather than using the local MinIO defaults. MinIO uses Docker Compose 2.30 or later to create the private bucket on startup.
-<!-- toggle:s3:end -->
+Set `UMAMI_URL` to your tracking script URL and `UMAMI_WEBSITE_ID` to your website ID. The root view renders the script only when both are set. If you use the deploy Compose file, pass both variables through to the app container.
+<!-- toggle:umami:end -->
