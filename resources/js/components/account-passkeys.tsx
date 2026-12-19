@@ -25,6 +25,12 @@ export function AccountPasskeys({ passkeys }: Pick<AccountProps, 'passkeys'>) {
     });
     const busy = registration.isLoading || updating;
 
+    function defaultName() {
+        let number = passkeys.length + 1;
+        while (passkeys.some(passkey => passkey.name === `Passkey ${number}`)) number++;
+        return `Passkey ${number}`;
+    }
+
     function remove(id: string) {
         setFailure('');
         setNotice('');
@@ -78,7 +84,7 @@ export function AccountPasskeys({ passkeys }: Pick<AccountProps, 'passkeys'>) {
                         event.preventDefault();
                         setFailure('');
                         setNotice('');
-                        void registration.register(name.trim() || 'Passkey');
+                        void registration.register(name.trim() || defaultName());
                     }}
                 >
                     <div>
