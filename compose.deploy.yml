@@ -1,0 +1,113 @@
+services:
+    app:
+        image: ${H3YSTACK_IMAGE:-h3ystack:local}
+        pull_policy: ${H3YSTACK_PULL_POLICY:-missing}
+        environment:
+            APP_KEY: ${APP_KEY:?Set APP_KEY before deploying}
+            APP_URL: ${APP_URL:-http://localhost:${APP_PORT:-8000}}
+            DB_CONNECTION: postgres
+            DATABASE_URL: ${DATABASE_URL:-postgres://h3ystack:${POSTGRES_PASSWORD:-h3ystack}@db:5432/h3ystack}
+            SESSION_DRIVER: database
+            CACHE_STORE: database
+            QUEUE_CONNECTION: database
+            MAIL_MAILER: ${MAIL_MAILER:-log}
+            MAIL_HOST: mailpit
+            MAIL_PORT: "1025"
+            MAIL_ENCRYPTION: none
+            # @toggle-begin s3
+            S3_ENDPOINT: ${S3_ENDPOINT-http://minio:9000}
+            S3_BUCKET: ${S3_BUCKET:-h3ystack}
+            S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-minioadmin}
+            S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-minioadmin}
+            S3_REGION: ${S3_REGION:-us-east-1}
+            S3_PATH_STYLE: ${S3_PATH_STYLE:-true}
+            # @toggle-end s3
+        ports:
+            - "127.0.0.1:${APP_PORT:-8000}:8000"
+        depends_on:
+            db:
+                condition: service_healthy
+            # @toggle-begin s3
+            minio:
+                condition: service_healthy
+            # @toggle-end s3
+        restart: unless-stopped
+
+    # toggle:ssr:start
+    ssr:
+        image: ${H3YSTACK_IMAGE:-h3ystack:local}
+        pull_policy: ${H3YSTACK_PULL_POLICY:-missing}
+        network_mode: "service:app"
+        command: ["sh", "-ec", "if [ -f bootstrap/ssr/app.js ]; then exec node bootstrap/ssr/app.js; fi"]
+        healthcheck:
+            test:
+                [
+                    "CMD",
+                    "node",
+                    "-e",
+                    "fetch('http://127.0.0.1:13714/health').then(r => { if (!r.ok) process.exit(1) })",
+                ]
+            interval: 2s
+            timeout: 5s
+            retries: 15
+        restart: on-failure
+    # toggle:ssr:end
+
+    db:
+        image: postgres:18
+        environment:
+            POSTGRES_USER: h3ystack
+            POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-h3ystack}
+            POSTGRES_DB: h3ystack
+        volumes:
+            - deploy-db-data:/var/lib/postgresql
+        healthcheck:
+            test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "h3ystack", "-d", "h3ystack"]
+            interval: 2s
+            timeout: 5s
+            retries: 15
+        restart: unless-stopped
+
+    mailpit:
+        image: axllent/mailpit:v1.34.0
+        ports:
+            - "127.0.0.1:${MAILPIT_PORT:-8025}:8025"
+        healthcheck:
+            test: ["CMD", "/mailpit", "readyz"]
+            interval: 2s
+            timeout: 5s
+            retries: 15
+        restart: unless-stopped
+
+    # @toggle-begin s3
+    minio:
+        image: pgsty/minio:RELEASE.2026-08-04T00-00-00Z
+        command: server /data
+        environment:
+            MINIO_ROOT_USER: ${S3_ACCESS_KEY_ID:-minioadmin}
+            MINIO_ROOT_PASSWORD: ${S3_SECRET_ACCESS_KEY:-minioadmin}
+            MINIO_REGION_NAME: ${S3_REGION:-us-east-1}
+            S3_BUCKET: ${S3_BUCKET:-h3ystack}
+        volumes:
+            - deploy-minio-data:/data
+        post_start:
+            - command:
+                  - /bin/sh
+                  - -ec
+                  - |
+                      curl --fail --silent --show-error --retry 15 --retry-delay 1 --retry-connrefused http://127.0.0.1:9000/minio/health/ready
+                      mc alias set local http://127.0.0.1:9000 "$$MINIO_ROOT_USER" "$$MINIO_ROOT_PASSWORD"
+                      mc mb --ignore-existing "local/$$S3_BUCKET"
+        healthcheck:
+            test: ["CMD-SHELL", 'mc stat "local/$$S3_BUCKET"']
+            interval: 2s
+            timeout: 5s
+            retries: 15
+        restart: unless-stopped
+    # @toggle-end s3
+
+volumes:
+    deploy-db-data:
+    # @toggle-begin s3
+    deploy-minio-data:
+    # @toggle-end s3
