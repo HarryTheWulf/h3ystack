@@ -2,6 +2,8 @@
 default:
     @just --list
 
+import? 'packages/create-h3ystack-app/combinations.just'
+
 # Install JavaScript dependencies and Chromium for Playwright
 [group("Setup")]
 install:
