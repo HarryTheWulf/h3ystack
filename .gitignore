@@ -8,6 +8,8 @@
 
 node_modules/
 dist/
+*.tgz
+/packages/create-h3ystack-app/template/
 *.log
 /public/build/
 /public/hot
