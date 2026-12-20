@@ -179,6 +179,9 @@ test.each(scenarios())('scaffolds $label with all marker types', ({ enabled }) =
     expect(fixture.status).toBe(0);
 
     const readme = readFileSync(join(cwd, 'real-app', 'README.md'), 'utf8');
+    const types = readFileSync(join(cwd, 'real-app', 'resources/js/generated/types.ts'), 'utf8');
+    expect(types.includes('passkeys: PasskeySummary[]')).toBe(enabled.includes('passkeys'));
+    expect(types.includes('export type PasskeySummary')).toBe(enabled.includes('passkeys'));
     const app = join(cwd, 'my-app');
     const manifest = JSON.parse(readFileSync(join(app, 'package.json'), 'utf8'));
     const blocks = readFileSync(join(app, 'blocks.txt'), 'utf8');
