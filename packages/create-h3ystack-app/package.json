@@ -1,0 +1,29 @@
+{
+    "name": "@wulfvalley/create-h3ystack-app",
+    "version": "0.1.0",
+    "type": "module",
+    "bin": {
+        "create-h3ystack-app": "dist/cli.js"
+    },
+    "files": [
+        "dist",
+        "template"
+    ],
+    "engines": {
+        "node": ">=22.12.0"
+    },
+    "packageManager": "pnpm@12.30.1",
+    "scripts": {
+        "prepare-template": "node scripts/prepare-template.mjs",
+        "build": "esbuild src/cli.ts --bundle --platform=node --target=node22 --format=esm --outfile=dist/cli.js",
+        "test": "pnpm run prepare-template && vitest run test/cli.test.ts",
+        "prepack": "npm run build && npm run prepare-template"
+    },
+    "devDependencies": {
+        "@clack/prompts": "1.9.0",
+        "@types/node": "22.20.5",
+        "esbuild": "0.28.2",
+        "typescript": "5.9.3",
+        "vitest": "5.1.1"
+    }
+}
