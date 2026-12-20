@@ -13,8 +13,6 @@ npx skills add HarryTheWulf/h3ystack --skill create-h3ystack-app
 
 Then ask your agent, “Make me a h3ystack app”. You can include choices up front, for example, “Make me a h3ystack app named `my-app` in `~/projects/my-app` with Sentry enabled”. The agent asks for the remaining choices, runs the scaffolder and shares its next steps.
 
-Scaffolding requires a published release of `@wulfvalley/create-h3ystack-app` on npm.
-
 You can also run the scaffolder directly:
 
 ```sh

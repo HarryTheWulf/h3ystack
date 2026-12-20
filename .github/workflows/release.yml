@@ -15,6 +15,9 @@ jobs:
     publish:
         needs: combinations
         runs-on: ubuntu-latest
+        permissions:
+            contents: read
+            id-token: write
         defaults:
             run:
                 working-directory: packages/create-h3ystack-app
@@ -44,5 +47,3 @@ jobs:
                       publish_args+=(--tag next)
                   fi
                   npm publish "${publish_args[@]}"
-              env:
-                  NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
