@@ -52,6 +52,7 @@ test('scaffolds a renamed app with the default choices and no setup commands', (
     expect(read('README.md')).toContain('MY_APP_IMAGE');
     expect(read('e2e/home.spec.ts')).toContain("toHaveTitle('my-app')");
     expect(read('README.md')).toContain('## Passkeys');
+    expect(read('README.md')).not.toContain('## Create an app with an agent');
     expect(read('README.md')).not.toMatch(/## (Inertia SSR|S3 storage|Error tracking|Umami analytics)/);
     expect(read('.env.example')).not.toContain('INERTIA_SSR');
 
@@ -91,6 +92,19 @@ test('--yes rejects a missing name without prompting or writing files', () => {
     expect(result.status).toBe(1);
     expect(result.stderr).toContain('A project name is required with --yes.');
     expect(readdirSync(cwd)).toEqual([]);
+});
+
+test('accepts every CLI flag documented in the create-h3ystack-app skill', () => {
+    const skillPath = new URL('../../../.agents/skills/create-h3ystack-app/SKILL.md', import.meta.url);
+    const skill = readFileSync(skillPath, 'utf8');
+    const flags = [...new Set(skill.match(/(?<![\w-])--\w[\w-]*/g))];
+    expect(flags).toEqual(
+        expect.arrayContaining([...withoutSetup, ...features.flatMap(([name]) => [`--${name}`, `--no-${name}`])]),
+    );
+
+    const result = run('my-app', ...flags);
+    expect(result.status, result.stderr).toBe(0);
+    expect(result.stdout).toContain('Created my-app. Next steps:');
 });
 
 test('refuses a non-empty target without altering it', () => {
@@ -225,6 +239,7 @@ test('runs from an npm tarball with an empty cache in offline mode', () => {
     const paths = files.map(file => file.path);
     expect(paths.filter(path => !path.startsWith('template/')).sort()).toEqual(['dist/cli.js', 'package.json']);
     expect(paths).toContain('template/Cargo.toml');
+    expect(paths).not.toContain('template/.agents/skills/create-h3ystack-app/SKILL.md');
     expect(paths).not.toContain('template/.github/workflows/combinations.yml');
     expect(paths).not.toContain('template/.github/workflows/release.yml');
     const result = spawnSync('npx', ['--yes', `file:${join(cwd, filename)}`, 'my-app', ...withoutSetup], {
