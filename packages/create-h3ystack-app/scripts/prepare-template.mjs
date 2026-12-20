@@ -5,15 +5,18 @@ import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../../../', import.meta.url));
 const template = fileURLToPath(new URL('../template/', import.meta.url));
+const licencePath = 'LICENCE';
 const paths = execFileSync('git', ['ls-files', '-z'], { cwd: root, encoding: 'utf8' }).split('\0').filter(Boolean);
 const repositoryWorkflows = new Set(['.github/workflows/combinations.yml', '.github/workflows/release.yml']);
 const scaffoldSkill = '.agents/skills/create-h3ystack-app/';
 const passkeyTypes = /^ {2}passkeys: PasskeySummary\[\]\r?$|^export type PasskeySummary = \{\r?\n[\s\S]*?^\}\r?$/gm;
 
 rmSync(template, { recursive: true, force: true });
+copyFileSync(join(root, licencePath), fileURLToPath(new URL(`../${licencePath}`, import.meta.url)));
 for (const path of paths) {
     if (
-        repositoryWorkflows.has(path)
+        path === licencePath
+        || repositoryWorkflows.has(path)
         || path.startsWith(scaffoldSkill)
         || /(?:^|\/)(?:\.git|node_modules|target|playwright-report|test-results)\//.test(path)
         || /^(?:packages\/|public\/(?:build\/|hot$)|bootstrap\/ssr\/|storage\/)/.test(path)

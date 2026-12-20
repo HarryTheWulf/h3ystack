@@ -296,11 +296,14 @@ test('runs from an npm tarball with an empty cache in offline mode', () => {
     const [{ filename, files }] = JSON.parse(pack.stdout) as { filename: string; files: { path: string }[] }[];
     const paths = files.map(file => file.path);
     expect(paths.filter(path => !path.startsWith('template/')).sort()).toEqual([
+        'LICENCE',
         'README.md',
         'dist/cli.js',
         'package.json',
     ]);
     expect(paths).toContain('template/Cargo.toml');
+    expect(paths).toContain('template/.agents/LICENCE.md');
+    expect(paths).not.toContain('template/LICENCE');
     expect(paths).not.toContain('template/.agents/skills/create-h3ystack-app/SKILL.md');
     expect(paths).not.toContain('template/.github/workflows/combinations.yml');
     expect(paths).not.toContain('template/.github/workflows/release.yml');
