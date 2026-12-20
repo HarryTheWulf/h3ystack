@@ -29,7 +29,7 @@ function run(...args: string[]) {
     return spawnSync(process.execPath, [cli, ...args], { cwd, encoding: 'utf8' });
 }
 
-const withoutSetup = ['--yes', '--no-install', '--no-git'];
+const withoutSetup = ['--yes', '--install=false', '--git=false'];
 const features = [
     ['passkeys', '// toggle:passkeys:', '', '## Passkeys', undefined],
     ['ssr', '# toggle:ssr:', '', '## Inertia SSR', '0012-optional-rendering.md'],
@@ -37,6 +37,13 @@ const features = [
     ['sentry', '{/* toggle:sentry:', ' */}', '## Error tracking', '0014-optional-error-reporting.md'],
     ['umami', '{# toggle:umami:', ' #}', '## Umami analytics', '0015-optional-analytics.md'],
 ] as const;
+const booleanFlags = [...features.map(([name]) => name), 'git', 'install'];
+
+function stubPnpm() {
+    const fakePnpm = join(cwd, 'pnpm');
+    writeFileSync(fakePnpm, '#!/bin/sh\nprintf "%s\n" "$*" > .pnpm-args\n', { mode: 0o755 });
+    return { ...process.env, PATH: `${cwd}:${process.env.PATH}` };
+}
 
 test('scaffolds a renamed app with the default choices and no setup commands', () => {
     const result = run('my-app', ...withoutSetup);
@@ -68,6 +75,38 @@ test('scaffolds a renamed app with the default choices and no setup commands', (
     }
 });
 
+test('disables Passkeys with an explicit false value', () => {
+    const result = run('my-app', '--passkeys=false', '--yes', '--install=false', '--git=false');
+    expect(result.status, result.stderr).toBe(0);
+    expect(readFileSync(join(cwd, 'my-app', 'README.md'), 'utf8')).not.toContain('## Passkeys');
+});
+
+test.each([
+    ['--passkeys', '--passkeys=false'],
+    ['--ssr=true', '--ssr=false'],
+    ['--yes', '--yes'],
+])('rejects duplicate flags %s and %s', (first, second) => {
+    const result = run('my-app', first, second, '--git=false', '--install=false');
+    expect(result.status).toBe(1);
+    expect(result.stderr.trim()).toBe(`Duplicate flag "${first.split('=')[0]}".`);
+    expect(readdirSync(cwd)).toEqual([]);
+});
+
+test.each(booleanFlags)('rejects the old negated flag for %s', name => {
+    const flag = `--no-${name}`;
+    const result = run('my-app', ...withoutSetup, flag);
+    expect(result.status).toBe(1);
+    expect(result.stderr.trim()).toBe(`Unknown flag "${flag}".`);
+    expect(readdirSync(cwd)).toEqual([]);
+});
+
+test.each(['maybe', '', 'TRUE', '0'])('rejects the invalid boolean value "%s"', value => {
+    const result = run('my-app', ...withoutSetup, `--ssr=${value}`);
+    expect(result.status).toBe(1);
+    expect(result.stderr.trim()).toBe(`Invalid value "${value}" for "--ssr": expected true or false.`);
+    expect(readdirSync(cwd)).toEqual([]);
+});
+
 test('keeps Postgres credential values as strings for a project named null', () => {
     const result = run('null', ...withoutSetup);
     expect(result.status, result.stderr).toBe(0);
@@ -97,14 +136,22 @@ test('--yes rejects a missing name without prompting or writing files', () => {
 test('accepts every CLI flag documented in the create-h3ystack-app skill', () => {
     const skillPath = new URL('../../../.agents/skills/create-h3ystack-app/SKILL.md', import.meta.url);
     const skill = readFileSync(skillPath, 'utf8');
-    const flags = [...new Set(skill.match(/(?<![\w-])--\w[\w-]*/g))];
+    const flags = [...new Set(skill.match(/(?<![\w-])--\w[\w-]*(?:=\w+)?/g))];
     expect(flags).toEqual(
-        expect.arrayContaining([...withoutSetup, ...features.flatMap(([name]) => [`--${name}`, `--no-${name}`])]),
+        expect.arrayContaining(['--yes', ...booleanFlags.flatMap(name => [`--${name}`, `--${name}=false`])]),
     );
 
-    const result = run('my-app', ...flags);
-    expect(result.status, result.stderr).toBe(0);
-    expect(result.stdout).toContain('Created my-app. Next steps:');
+    const env = stubPnpm();
+    const enabled = flags.filter(flag => !flag.endsWith('=false'));
+    const disabled = flags.filter(flag => flag.endsWith('=false'));
+    for (const [name, choices] of [
+        ['enabled-app', enabled],
+        ['disabled-app', ['--yes', ...disabled]],
+    ] as const) {
+        const result = spawnSync(process.execPath, [cli, name, ...choices], { cwd, env, encoding: 'utf8' });
+        expect(result.status, result.stderr).toBe(0);
+        expect(result.stdout).toContain(`Created ${name}. Next steps:`);
+    }
 });
 
 test('refuses a non-empty target without altering it', () => {
@@ -123,11 +170,9 @@ test('refuses a non-empty target without altering it', () => {
 test('uses an existing empty directory and only runs the enabled setup commands', () => {
     const app = join(cwd, 'my-app');
     mkdirSync(app);
-    const fakePnpm = join(cwd, 'pnpm');
-    writeFileSync(fakePnpm, '#!/bin/sh\nprintf "%s\n" "$*" > .pnpm-args\n', { mode: 0o755 });
-    const env = { ...process.env, PATH: `${cwd}:${process.env.PATH}` };
+    const env = stubPnpm();
 
-    const withoutInstall = spawnSync(process.execPath, [cli, 'my-app', '--yes', '--no-install'], { cwd, env });
+    const withoutInstall = spawnSync(process.execPath, [cli, 'my-app', '--yes', '--install=false'], { cwd, env });
     expect(withoutInstall.status).toBe(0);
     expect(existsSync(join(app, '.git', 'HEAD'))).toBe(true);
     expect(existsSync(join(app, '.pnpm-args'))).toBe(false);
@@ -138,10 +183,23 @@ test('uses an existing empty directory and only runs the enabled setup commands'
     expect(readFileSync(join(cwd, 'other-app', '.pnpm-args'), 'utf8')).toBe('install\n');
 });
 
+test.each(['', '=true'])('enables both setup steps with the suffix "%s"', suffix => {
+    const env = stubPnpm();
+    const result = spawnSync(process.execPath, [cli, 'my-app', '--yes', `--git${suffix}`, `--install${suffix}`], {
+        cwd,
+        env,
+        encoding: 'utf8',
+    });
+    expect(result.status, result.stderr).toBe(0);
+    expect(existsSync(join(cwd, 'my-app', '.git', 'HEAD'))).toBe(true);
+    expect(readFileSync(join(cwd, 'my-app', '.pnpm-args'), 'utf8')).toBe('install\n');
+});
+
 function scenarios() {
     return [
         { label: 'all off', enabled: [] },
         { label: 'all on', enabled: features.map(([name]) => name) },
+        { label: 'all explicitly true', enabled: features.map(([name]) => name), onSuffix: '=true' },
         ...features.map(([name]) => ({ label: `only ${name}`, enabled: [name] })),
     ];
 }
@@ -179,8 +237,8 @@ function fixtureCli() {
     return executable;
 }
 
-test.each(scenarios())('scaffolds $label with all marker types', ({ enabled }) => {
-    const choices = features.map(([name]) => (enabled.includes(name) ? `--${name}` : `--no-${name}`));
+test.each(scenarios())('scaffolds $label with all marker types', ({ enabled, onSuffix = '' }) => {
+    const choices = features.map(([name]) => `--${name}${enabled.includes(name) ? onSuffix : '=false'}`);
     const real = run('real-app', ...withoutSetup, ...choices);
     expect(real.stderr).toBe('');
     expect(real.status).toBe(0);

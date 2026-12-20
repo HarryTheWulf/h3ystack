@@ -16,6 +16,8 @@ const labels: Record<Toggle, string> = {
     umami: 'Umami analytics',
 };
 const toggleNames = Object.keys(defaults) as Toggle[];
+const flagNames = ['yes', 'install', 'git', ...toggleNames] as const;
+type Flag = (typeof flagNames)[number];
 const reservedNames = new Set(
     (
         'as async await become box break const continue crate do dyn else enum extern false final fn for gen if '
@@ -34,27 +36,45 @@ function validateName(name = '') {
     }
 }
 
-async function main() {
-    const { values, positionals } = parseArgs({
+function parseFlags() {
+    const { positionals, tokens } = parseArgs({
         allowPositionals: true,
-        allowNegative: true,
-        options: {
-            yes: { type: 'boolean' },
-            install: { type: 'boolean', default: true },
-            git: { type: 'boolean', default: true },
-            passkeys: { type: 'boolean' },
-            ssr: { type: 'boolean' },
-            s3: { type: 'boolean' },
-            sentry: { type: 'boolean' },
-            umami: { type: 'boolean' },
-        },
+        strict: false,
+        tokens: true,
     });
+    const values: Partial<Record<Flag, boolean>> = {};
+    for (const token of tokens) {
+        if (token.kind !== 'option') {
+            continue;
+        }
+        const { name, rawName, value } = token;
+        const flag = flagNames.find(flag => flag === name);
+        if (!flag) {
+            throw new Error(`Unknown flag "${rawName}".`);
+        }
+        if (Object.hasOwn(values, flag)) {
+            throw new Error(`Duplicate flag "${rawName}".`);
+        }
+        if (flag === 'yes' && value !== undefined) {
+            throw new Error(`Flag "${rawName}" does not take a value.`);
+        }
+        if (value !== undefined && value !== 'true' && value !== 'false') {
+            throw new Error(`Invalid value "${value}" for "${rawName}": expected true or false.`);
+        }
+        values[flag] = value !== 'false';
+    }
+    return { values, positionals };
+}
+
+async function main() {
+    const { values, positionals } = parseFlags();
+    const { git = true, install = true, yes } = values;
     if (positionals.length > 1) {
         throw new Error('Expected only one project name.');
     }
     let [name] = positionals;
     if (name === undefined) {
-        if (values.yes) {
+        if (yes) {
             throw new Error('A project name is required with --yes.');
         }
         const answer = await text({ message: 'Project name', validate: validateName });
@@ -79,7 +99,7 @@ async function main() {
         const supplied = values[toggle];
         if (supplied !== undefined) {
             toggles[toggle] = supplied;
-        } else if (!values.yes) {
+        } else if (!yes) {
             const answer = await confirm({ message: `Include ${labels[toggle]}?`, initialValue: defaults[toggle] });
             if (isCancel(answer)) {
                 return cancelled();
@@ -97,17 +117,17 @@ async function main() {
     }
     scaffold(template, target, name, toggles);
 
-    if (values.git) {
+    if (git) {
         execFileSync('git', ['init'], { cwd: target, stdio: 'inherit' });
     }
-    if (values.install) {
+    if (install) {
         execFileSync('pnpm', ['install'], { cwd: target, stdio: 'inherit', shell: process.platform === 'win32' });
     }
     console.log(
         [
             `Created ${name}. Next steps:`,
             `  cd ${name}`,
-            ...(!values.install ? ['  pnpm install'] : []),
+            ...(!install ? ['  pnpm install'] : []),
             '  cp .env.example .env',
             '  laravel key:generate  # or cargo run -- key:generate',
             '  just up',
