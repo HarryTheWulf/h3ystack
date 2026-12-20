@@ -28,10 +28,14 @@
         "tailwindcss": "4.3.3"
     },
     "toggle:passkeys:json": {
-        "dependencies": ["@laravel/passkeys"]
+        "dependencies": [
+            "@laravel/passkeys"
+        ]
     },
     "toggle:sentry:json": {
-        "dependencies": ["@sentry/react"]
+        "dependencies": [
+            "@sentry/react"
+        ]
     },
     "devDependencies": {
         "@axe-core/playwright": "4.14.0",
