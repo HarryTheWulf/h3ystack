@@ -218,7 +218,12 @@ test('runs from an npm tarball with an empty cache in offline mode', () => {
         encoding: 'utf8',
     });
     expect(pack.status, pack.stderr).toBe(0);
-    const [{ filename }] = JSON.parse(pack.stdout);
+    const [{ filename, files }] = JSON.parse(pack.stdout) as { filename: string; files: { path: string }[] }[];
+    const paths = files.map(file => file.path);
+    expect(paths.filter(path => !path.startsWith('template/')).sort()).toEqual(['dist/cli.js', 'package.json']);
+    expect(paths).toContain('template/Cargo.toml');
+    expect(paths).not.toContain('template/.github/workflows/combinations.yml');
+    expect(paths).not.toContain('template/.github/workflows/release.yml');
     const result = spawnSync('npx', ['--yes', `file:${join(cwd, filename)}`, 'my-app', ...withoutSetup], {
         cwd,
         env,

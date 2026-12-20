@@ -6,7 +6,7 @@
         "create-h3ystack-app": "dist/cli.js"
     },
     "files": [
-        "dist",
+        "dist/cli.js",
         "template"
     ],
     "engines": {
