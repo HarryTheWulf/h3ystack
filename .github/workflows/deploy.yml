@@ -45,7 +45,18 @@ jobs:
                       ${{ steps.image.outputs.main }}
                   cache-from: type=gha
                   cache-to: type=gha,mode=max
+            - name: Check main still points at this commit
+              id: tip
+              run: |
+                  tip=$(git ls-remote origin refs/heads/main | cut -f1)
+                  if [[ $tip == "$GITHUB_SHA" ]]; then
+                    echo current=true >> "$GITHUB_OUTPUT"
+                  else
+                    echo "::notice::main moved to $tip; its run deploys instead."
+                    echo current=false >> "$GITHUB_OUTPUT"
+                  fi
             - name: Trigger the Dokploy deploy
+              if: steps.tip.outputs.current == 'true'
               env:
                   WEBHOOK_URL: ${{ secrets.DOKPLOY_WEBHOOK_URL }}
               run: |
