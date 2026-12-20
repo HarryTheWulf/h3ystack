@@ -2,9 +2,9 @@ services:
     db:
         image: postgres:18
         environment:
-            POSTGRES_USER: h3ystack
-            POSTGRES_PASSWORD: h3ystack
-            POSTGRES_DB: h3ystack
+            POSTGRES_USER: "h3ystack"
+            POSTGRES_PASSWORD: "h3ystack"
+            POSTGRES_DB: "h3ystack"
         ports:
             - "127.0.0.1:${DB_PORT:-55432}:5432"
         volumes:

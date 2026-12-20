@@ -48,7 +48,7 @@ test('scaffolds a renamed app with the default choices and no setup commands', (
     expect(read('Cargo.toml')).toContain('name = "my-app"');
     expect(JSON.parse(read('package.json')).name).toBe('my-app');
     expect(read('.env.example')).toContain('APP_NAME="my-app"');
-    expect(read('compose.yml')).toContain('POSTGRES_DB: my-app');
+    expect(read('compose.yml')).toContain('POSTGRES_DB: "my-app"');
     expect(read('README.md')).toContain('MY_APP_IMAGE');
     expect(read('e2e/home.spec.ts')).toContain("toHaveTitle('my-app')");
     expect(read('README.md')).toContain('## Passkeys');
@@ -64,6 +64,15 @@ test('scaffolds a renamed app with the default choices and no setup commands', (
     expect(readdirSync(app)).not.toContain('node_modules');
     for (const step of ['cd my-app', 'cp .env.example .env', 'laravel key:generate', 'just up', 'just dev']) {
         expect(result.stdout).toContain(step);
+    }
+});
+
+test('keeps Postgres credential values as strings for a project named null', () => {
+    const result = run('null', ...withoutSetup);
+    expect(result.status, result.stderr).toBe(0);
+    const compose = readFileSync(join(cwd, 'null', 'compose.yml'), 'utf8');
+    for (const key of ['POSTGRES_USER', 'POSTGRES_PASSWORD', 'POSTGRES_DB']) {
+        expect(compose).toContain(`${key}: "null"`);
     }
 });
 
