@@ -1,6 +1,6 @@
 {
     "name": "@wulfvalley/create-h3ystack-app",
-    "version": "0.1.0",
+    "version": "0.1.1",
     "description": "Scaffold a Laravel Rust app with PostgreSQL, Inertia, React and Tailwind CSS from the h3ystack starter.",
     "keywords": [
         "create",
