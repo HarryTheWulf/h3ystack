@@ -100,7 +100,7 @@ docker build -t h3ystack:local .
 docker compose --env-file /dev/null -f compose.deploy.yml up -d
 ```
 
-The home page is at [http://localhost:8000](http://localhost:8000) and Mailpit is at [http://localhost:8025](http://localhost:8025). Mail defaults to the log driver until SMTP is configured in the app. The app applies pending migrations on startup under a PostgreSQL advisory lock.
+The home page is at [http://localhost:8000](http://localhost:8000) and Mailpit is at [http://localhost:58025](http://localhost:58025) (`DEPLOY_MAILPIT_PORT` moves it), so the stack can run beside the development services. Mail defaults to the log driver until SMTP is configured in the app. The app applies pending migrations on startup under a PostgreSQL advisory lock.
 
 In Dokploy, create a Git-sourced Compose service tracking `main` and `compose.deploy.yml`. Route the domain to `app` on port 8000 and set `APP_URL` to its HTTPS URL. Set a fresh `APP_KEY` and a strong `POSTGRES_PASSWORD` (use URL-safe characters, or set `DATABASE_URL` with the encoded password). Keep Mailpit private.
 
