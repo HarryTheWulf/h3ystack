@@ -101,7 +101,7 @@ async function main() {
         execFileSync('git', ['init'], { cwd: target, stdio: 'inherit' });
     }
     if (values.install) {
-        execFileSync('pnpm', ['install'], { cwd: target, stdio: 'inherit' });
+        execFileSync('pnpm', ['install'], { cwd: target, stdio: 'inherit', shell: process.platform === 'win32' });
     }
     console.log(
         [
