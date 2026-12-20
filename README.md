@@ -2,6 +2,20 @@
 
 A Laravel Rust starter with PostgreSQL, Inertia, React and Tailwind CSS.
 
+<!-- repository-only:start -->
+## Create an app with an agent
+
+Install the `create-h3ystack-app` skill in your coding agent:
+
+```sh
+npx skills add HarryTheWulf/h3ystack --skill create-h3ystack-app
+```
+
+Then ask your agent, “Make me a h3ystack app”. You can include choices up front, for example, “Make me a h3ystack app named `my-app` in `~/projects/my-app` with Sentry enabled”. The agent asks for the remaining choices, runs the scaffolder and shares its next steps.
+
+Scaffolding requires a published release of `@wulfvalley/create-h3ystack-app` on npm.
+<!-- repository-only:end -->
+
 ## Run locally
 
 Install Rust via rustup, Node.js as specified in `.node-version`, the pnpm version pinned in `package.json`, just and Docker with the Compose plugin. From the repository root:
