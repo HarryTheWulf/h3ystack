@@ -14,6 +14,14 @@ npx skills add HarryTheWulf/h3ystack --skill create-h3ystack-app
 Then ask your agent, “Make me a h3ystack app”. You can include choices up front, for example, “Make me a h3ystack app named `my-app` in `~/projects/my-app` with Sentry enabled”. The agent asks for the remaining choices, runs the scaffolder and shares its next steps.
 
 Scaffolding requires a published release of `@wulfvalley/create-h3ystack-app` on npm.
+
+You can also run the scaffolder directly:
+
+```sh
+npx @wulfvalley/create-h3ystack-app my-app --yes --passkeys=false --sentry=true --install=false
+```
+
+Use a bare flag or `=true` to enable an option, and `=false` to disable it. Pass each flag at most once. The toggles are `--passkeys`, `--ssr`, `--s3`, `--sentry` and `--umami`. Omitted toggles prompt unless you pass `--yes`, which defaults Passkeys on and all other toggles off. Setup options `--git` and `--install` default to on.
 <!-- repository-only:end -->
 
 ## Run locally

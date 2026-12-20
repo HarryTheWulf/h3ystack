@@ -32,12 +32,12 @@ combinations selection="":
             if [[ "$combination" == all-on || "$combination" == "$toggle" ]]; then
                 args+=("--$toggle")
             else
-                args+=("--no-$toggle")
+                args+=("--$toggle=false")
             fi
         done
 
         app="matrix-$combination"
-        node "$cli_dir/dist/cli.js" "$app" --yes --no-install --no-git "${args[@]}"
+        node "$cli_dir/dist/cli.js" "$app" --yes --install=false --git=false "${args[@]}"
         (
             cd "$app"
             unset DATABASE_URL DB_WRITE_URL DB_READ_HOSTS DB_CONNECTION
