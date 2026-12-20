@@ -12,6 +12,7 @@
         "tailwindcss",
         "starter"
     ],
+    "license": "MIT",
     "homepage": "https://github.com/HarryTheWulf/h3ystack#readme",
     "bugs": {
         "url": "https://github.com/HarryTheWulf/h3ystack/issues"
