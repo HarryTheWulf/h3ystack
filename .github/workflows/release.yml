@@ -37,6 +37,12 @@ jobs:
             - run: pnpm install --frozen-lockfile
             - run: pnpm run build
             - run: pnpm test
-            - run: npm publish --access public
+            - name: Publish to npm
+              run: |
+                  publish_args=(--access public)
+                  if [[ "${GITHUB_REF_NAME#v}" == *-* ]]; then
+                      publish_args+=(--tag next)
+                  fi
+                  npm publish "${publish_args[@]}"
               env:
                   NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
