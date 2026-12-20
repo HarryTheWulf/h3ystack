@@ -1,6 +1,26 @@
 {
     "name": "@wulfvalley/create-h3ystack-app",
     "version": "0.1.0",
+    "description": "Scaffold a Laravel Rust app with PostgreSQL, Inertia, React and Tailwind CSS from the h3ystack starter.",
+    "keywords": [
+        "create",
+        "scaffold",
+        "laravel-rust",
+        "rust",
+        "inertia",
+        "react",
+        "tailwindcss",
+        "starter"
+    ],
+    "homepage": "https://github.com/HarryTheWulf/h3ystack#readme",
+    "bugs": {
+        "url": "https://github.com/HarryTheWulf/h3ystack/issues"
+    },
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/HarryTheWulf/h3ystack.git",
+        "directory": "packages/create-h3ystack-app"
+    },
     "type": "module",
     "bin": {
         "create-h3ystack-app": "dist/cli.js"
